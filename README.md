@@ -1,18 +1,20 @@
-![映窗，将 Windows 窗口投到 iPhone](docs/cover.webp)
+![映窗，将 Windows 窗口投到手机](docs/cover.webp)
 
 # 映窗 · YingChuang
 
-把一个 Windows 窗口投到 iPhone。固定浏览器窗口后，在里面切换标签页，手机画面就跟着变。切去其他应用写文档、回消息，手机仍然看着原来的窗口。也可以选 EVShare 播放窗口、单个标签页或本地视频。
+把一个 Windows 窗口投到手机或平板。固定浏览器窗口后，在里面切换标签页，手机画面就跟着变。切去其他应用写文档、回消息，手机仍然看着原来的窗口。也可以选 EVShare 播放窗口、单个标签页或本地视频。
 
-**[下载 Windows 版 v1.2.0](https://github.com/DarkFriday0288/yingchuang/releases/download/v1.2.0/YingChuang-1.2.0-Windows.zip)**　·　[发行说明和校验值](https://github.com/DarkFriday0288/yingchuang/releases/tag/v1.2.0)　·　[使用说明](成品/使用说明.txt)　·　[iOS 源码](ios/)　·　[非商用许可](LICENSE)
+**[下载 Windows 版 v1.2.1](https://github.com/DarkFriday0288/yingchuang/releases/download/v1.2.1/YingChuang-1.2.1-Windows.zip)**　·　[发行说明和校验值](https://github.com/DarkFriday0288/yingchuang/releases/tag/v1.2.1)　·　[使用说明](成品/使用说明.txt)　·　[可选 iOS 客户端源码](ios/)　·　[非商用许可](LICENSE)
 
 ## 第一次投屏
 
 1. 在 Windows 11 上解压 Windows 版，双击 `映窗.exe`。控制台使用本机的 Chrome 或 Edge。网页原片扩展只在需要从网页提取视频直链时使用。
-2. 两台设备在同一个局域网时，用 iPhone 相机扫投屏码，在 Safari 打开。电脑用网线、手机连不上同一网络时，打开电脑 Wi-Fi，选「电脑热点」，先扫码加入 Wi-Fi，再扫投屏码。
-3. 在电脑上点「固定窗口」，选择要看的窗口，点「共享」。在 iPhone 上点「开启声音」。随时可以更换窗口，手机无需重新配对。
+2. 两台设备在同一个局域网时，用手机扫投屏码，在浏览器打开。电脑用网线、手机连不上同一网络时，打开电脑 Wi-Fi，选「电脑热点」，先加入 Wi-Fi，再扫投屏码。
+3. 在电脑上点「固定窗口」，选择要看的窗口，点「共享」。在手机上点「开启声音」。随时可以更换窗口，手机无需重新配对。
 
-iPhone 可以直接用 Safari，也可以[添加到主屏幕](https://support.apple.com/zh-cn/guide/iphone/iphea86e5236/27/ios/27)。独立 iOS 工程需要用 Xcode 自行签名，本次发行只提供工程源码。
+**手机无需安装 App。** 安卓手机和平板推荐使用 Chrome，iPhone 和 iPad 推荐使用 Safari。其他设备也可用兼容的浏览器接收，视频格式、音频播放和全屏能力会因设备而异。扫码后如果停在应用内置浏览器，可以用系统浏览器重新打开链接。
+
+也可以将网页[添加到 iPhone 主屏幕](https://support.apple.com/zh-cn/guide/iphone/iphea86e5236/27/ios/27)。可选的独立 iOS 客户端需要用 Xcode 自行签名，发行包提供工程源码。
 
 ![控制台的固定窗口按钮与电脑热点设置](docs/controller.webp)
 
@@ -43,7 +45,7 @@ iPhone 可以直接用 Safari，也可以[添加到主屏幕](https://support.ap
 
 - Windows 主程序在 src 目录，前端在 src/web。使用 PowerShell 7 在项目根目录运行 & .\build\build.ps1 即可编译。使用本机 .NET Framework 4.8 编译器以及 Windows 11 WinMetadata。前端和图标内嵌在可执行文件中，正常使用不依赖 Node、Python 或外部链接库。扩展源码与加载目录均为「成品/网页原片扩展」。
 - 可选图标生成脚本 build/icons.cjs 依赖 Node 与 sharp。仅在修改标志后运行，图标已包含。
-- tests 下的浏览器测试依赖本机 Chrome、Node 和 Playwright。先运行 node tests/media.cjs 生成本项目临时目录中的测试片，再运行 web.cjs、tab.cjs 和 window.cjs。后者用生成的窗口画面和真实 WebRTC 测试。real-window.cjs 会打开独立测试窗口，在两个测试页间切换，检查接收帧颜色，不操作日常浏览器。lan.cjs 校验接收端与控制端访问范围。qr.py 用 ReportLab 对比二维码矩阵。
+- tests 下的浏览器测试依赖本机 Chrome、Node 和 Playwright。先运行 node tests/media.cjs 生成本项目临时目录中的测试片，再运行 web.cjs、tab.cjs 和 window.cjs。后者用生成的窗口画面和真实 WebRTC 测试。设置环境变量 `YC_RECEIVER=android` 可切换到 Pixel 7 模拟配置，默认使用 iPhone 15 模拟配置。两者均在桌面 Chromium 上运行，仍需真机验证。real-window.cjs 会打开独立测试窗口，在两个测试页间切换，检查接收帧颜色，不操作日常浏览器。lan.cjs 校验接收端与控制端访问范围。qr.py 用 ReportLab 对比二维码矩阵。
 - tests/hotspot.cs 是独立的硬件测试入口，会实际短暂广播随机密码的 Wi-Fi，模拟端口占用，检查备用端口能否打开接收页，不启用宽带共享。普通测试不会启动热点。tests/relay.cjs 模拟直连完全失败，验证兼容画面、声音、重连和停止。
 - tests/preferences.cs 用模拟接口测试单拨、多拨、部分或全部共享失败、取消和离线启动，以及本机密码加密保存与清除。可选参数 --read-lines 只读取真实连接和共享状态。tests/options.cjs 测试密码弹窗、配对后权限、设置持久化、热点模式提示和特殊字符。tests/qr.py 逐格比较版本 4 至 10 的 8 种掩码。
 - iOS 16+ 工程包含 SwiftUI、VisionKit 扫码和 WKWebView 播放，无第三方 SDK。使用 Mac 上的 Xcode 打开 ios/YingChuang.xcodeproj，选自己的 Team 和唯一 Bundle Identifier，再按 [Apple 真机运行说明](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)签名。只保存电脑地址，不保存配对密钥。Windows 上没有生成签名安装包。

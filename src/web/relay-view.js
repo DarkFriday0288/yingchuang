@@ -56,7 +56,7 @@ class RelayViewer {
     try {
       if(!this.audioCtx) this.audioCtx=new (window.AudioContext||window.webkitAudioContext)()
       this.audioCtx.resume().catch(()=>toast('请再点一次开启声音'))
-    } catch {toast('浏览器无法播放声音，请用 Safari 打开')}
+    } catch {toast('浏览器无法播放声音，请用 Chrome 或 Safari 打开')}
   }
   pcm(bytes,rate) {
     const a=this.audioCtx

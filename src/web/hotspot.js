@@ -131,7 +131,7 @@ const hot={
     $('step2').classList.toggle('active',!join)
     $('step2').disabled=$('nextStep').disabled=!this.ip
     $('nextStep').textContent=join?(this.ip?'已连接，显示投屏码':'正在获取投屏地址…'):'返回热点二维码'
-    $('credentials').textContent=join?('热点  '+this.name+'\n密码  '+this.pass):('用相机扫码，在 Safari 打开\n'+$('lan').value+'   ·   配对码 '+$('pin').textContent)
+    $('credentials').textContent=join?('热点  '+this.name+'\n密码  '+this.pass):('扫码后用手机浏览器打开\n'+$('lan').value+'   ·   配对码 '+$('pin').textContent)
     renderQR($('apQr'),join?wifiText(this.name,this.pass):link())
     status(mode,true)
   },

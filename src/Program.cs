@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("映窗 · 网页投屏")]
 [assembly: System.Reflection.AssemblyProduct("映窗")]
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
 
 namespace YingChuang {
     internal static class Program {

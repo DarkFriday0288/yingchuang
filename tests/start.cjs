@@ -1,4 +1,4 @@
-const {chromium}=require('playwright')
+const {chromium,devices}=require('playwright')
 const fs=require('node:fs'),path=require('node:path')
 const {spawn}=require('node:child_process')
 const tmp=path.resolve('tmp')
@@ -21,7 +21,11 @@ async function start(port, opts={}) {
    args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling',
     '--no-first-run','--no-default-browser-check','--disk-cache-dir='+path.join(tmp,'cache'+port),...(opts.args||[])]})
   async function page(mobile=false) {
-    const context=await browser.newContext(mobile?{viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'}:{viewport:{width:1360,height:840}})
+    // Both emulations run in desktop Chromium. Real-device testing is separate.
+    const receiver=process.env.YC_RECEIVER==='android'?devices['Pixel 7']:devices['iPhone 15']
+    if(mobile && !receiver) throw Error('Playwright has no matching mobile profile')
+    const context=await browser.newContext(mobile?
+      {...receiver,deviceScaleFactor:1}:{viewport:{width:1360,height:840}})
     const p=await context.newPage()
     p.setDefaultTimeout(9000)
     p.on('pageerror',e=>{err.push(e.message);console.error('page error',e.stack)})
@@ -36,6 +40,8 @@ async function start(port, opts={}) {
     const link=await host.evaluate(()=>window.link())
     await mobile.goto(link)
     await mobile.waitForSelector('#watch',{state:'visible'})
+    if(process.env.YC_RECEIVER==='android')
+      await host.waitForFunction(()=>document.getElementById('device').textContent.includes('Android'))
   }
   return {browser,server,url,host,mobile,page,join,err,async close(){await browser.close();server.kill()}}
  } catch(e) {
