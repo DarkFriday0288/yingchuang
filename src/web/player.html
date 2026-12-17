@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101127"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="映窗">
+<title>映窗</title>
+<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/touch.png"><link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/player.css">
+<script defer src="/common.js"></script><script defer src="/relay-view.js"></script><script defer src="/player.js"></script>
+</head><body class="player">
+<div class="mobile">
+  <div class="top"><div class="brand"><img src="mark.svg" alt="">映窗</div><div id="state"><b class="dot"></b><span id="online">连接中</span></div></div>
+  <section id="login">
+    <div class="welcome"></div>
+    <h1>连接电脑</h1>
+    <p id="prompt">输入电脑上显示的 6 位配对码</p>
+    <form id="codeForm">
+      <input id="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="000000" required aria-label="配对码">
+      <button class="primary" id="enter">连接</button>
+    </form>
+    <small>也可以用手机相机扫描电脑上的二维码</small>
+    <button id="back" hidden>返回连接页面</button>
+  </section>
+  <section id="watch" hidden>
+    <div id="screen">
+      <video playsinline webkit-playsinline muted autoplay id="playback"></video>
+      <canvas id="canvas" hidden></canvas>
+      <div id="wait"><i data-icon="cast"></i><strong>等待电脑选择画面</strong><p>连接已就绪</p></div>
+      <button id="resume" hidden><i data-icon="play"></i>轻点播放</button>
+      <div id="issue" hidden><b id="issueText"></b><button id="retry"><i data-icon="refresh"></i>重新连接</button></div>
+    </div>
+    <div class="line">
+      <div><h2 id="title">准备就绪</h2><p id="detail">在电脑上选择一个窗口或视频</p></div>
+      <button id="leave" aria-label="断开连接"><i data-icon="quit"></i></button>
+    </div>
+    <div class="actions">
+      <button id="audio"><i data-icon="mute"></i><span>开启声音</span></button>
+      <button id="crop"><i data-icon="crop"></i><span>填满画面</span></button>
+      <button id="expand"><i data-icon="full"></i><span>全屏观看</span></button>
+    </div>
+    <small id="tip">横放手机可自动进入沉浸模式</small>
+  </section>
+  <div class="bottom"><i data-icon="wifi"></i><span id="addr"></span></div>
+</div>
+<div id="toast" role="status" hidden></div>
+</body></html>

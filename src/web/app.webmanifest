@@ -1,0 +1,1 @@
+{"name":"映窗 · 手机接收端","short_name":"映窗","id":"/play","start_url":"/play","scope":"/","display":"standalone","background_color":"#101127","theme_color":"#101127","icons":[{"src":"/touch.png","sizes":"180x180","type":"image/png"},{"src":"/app.png","sizes":"512x512","type":"image/png"}]}

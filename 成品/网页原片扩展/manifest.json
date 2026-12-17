@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "映窗 · 网页原片",
+  "version": "1.0.0",
+  "description": "点一下，把当前页正在播放的直链视频同步到映窗。再点一次停止。",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "service.js" },
+  "action": { "default_title": "用映窗同步当前视频", "default_icon": "icon.png" },
+  "icons": { "128": "icon.png" }
+}

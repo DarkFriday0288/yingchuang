@@ -1,0 +1,29 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  classes = {};
+  objectVersion = 56;
+  objects = {
+    A00000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {A00000000000000000000002 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = A00000000000000000000003; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; hasScannedForEncodings = 0; knownRegions = ("zh-Hans",en,Base,); mainGroup = A00000000000000000000004; productRefGroup = A00000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000002,); };
+    A00000000000000000000002 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000006; buildPhases = (A00000000000000000000007,A00000000000000000000008,A00000000000000000000009,); buildRules = (); dependencies = (); name = YingChuang; productName = YingChuang; productReference = A0000000000000000000000A; productType = "com.apple.product-type.application"; };
+    A00000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000B,A0000000000000000000000C,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+    A00000000000000000000004 = {isa = PBXGroup; children = (A0000000000000000000000D,A00000000000000000000005,); sourceTree = "<group>"; };
+    A00000000000000000000005 = {isa = PBXGroup; children = (A0000000000000000000000A,); name = Products; sourceTree = "<group>"; };
+    A00000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000E,A0000000000000000000000F,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+    A00000000000000000000007 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000010,); runOnlyForDeploymentPostprocessing = 0; };
+    A00000000000000000000008 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    A00000000000000000000009 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000011,); runOnlyForDeploymentPostprocessing = 0; };
+    A0000000000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YingChuang.app; sourceTree = BUILT_PRODUCTS_DIR; };
+    A0000000000000000000000B = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; DEBUG_INFORMATION_FORMAT = dwarf; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES; }; name = Debug; };
+    A0000000000000000000000C = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; SWIFT_COMPILATION_MODE = wholemodule; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; VALIDATE_PRODUCT = YES; }; name = Release; };
+    A0000000000000000000000D = {isa = PBXGroup; children = (A00000000000000000000012,A00000000000000000000013,A00000000000000000000014,); path = YingChuang; sourceTree = "<group>"; };
+    A0000000000000000000000E = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = YingChuang/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = local.yingchuang.viewer; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; }; name = Debug; };
+    A0000000000000000000000F = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = YingChuang/Info.plist; PRODUCT_BUNDLE_IDENTIFIER = local.yingchuang.viewer; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; }; name = Release; };
+    A00000000000000000000010 = {isa = PBXBuildFile; fileRef = A00000000000000000000012; };
+    A00000000000000000000011 = {isa = PBXBuildFile; fileRef = A00000000000000000000013; };
+    A00000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YingChuang.swift; sourceTree = "<group>"; };
+    A00000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+    A00000000000000000000014 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+  };
+  rootObject = A00000000000000000000001;
+}

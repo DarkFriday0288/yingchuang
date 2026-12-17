@@ -1,0 +1,73 @@
+const http=require('node:http'),vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
+const {start,delay,file}=require('./start.cjs')
+const ext=fs.readFileSync('成品/网页原片扩展/service.js','utf8')
+async function test(){
+ const s=await start(49225)
+ const {host:h,mobile:m}=s
+ const data=fs.readFileSync(file)
+ const remote=http.createServer((req,res)=>{
+   if(req.url==='/'){
+     res.writeHead(200,{'Content-Type':'text/html'})
+     res.end('<title>YingChuang video example</title><link rel="icon" href="data:,"><video muted playsinline preload="auto" src="/test.mp4"></video>');return
+   }
+   if(req.url!=='/test.mp4'){res.writeHead(404);res.end();return}
+   const start=Number(req.headers.range?.match(/bytes=(\d+)/)?.[1]||0)
+   res.writeHead(206,{'Content-Type':'video/mp4','Content-Length':data.length-start,'Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+(data.length-1)+'/'+data.length})
+   res.end(data.subarray(start))
+ })
+ try {
+   await new Promise(r=>remote.listen(0,'127.0.0.1',r))
+   const root='http://127.0.0.1:'+remote.address().port
+   await h.setViewportSize({width:1250,height:748})
+   await h.click('#apMode')
+   await h.waitForFunction(()=>!document.getElementById('shareAP').disabled)
+   await h.screenshot({path:'tmp/ap.png'})
+   await h.evaluate(()=>{hot.message('wifi YingChuang-Test XXXXXXXXXXXXXXXX shared Test');hot.message('access 127.0.0.1')})
+   await h.screenshot({path:'tmp/ap1.png'})
+   await h.click('#nextStep')
+   await h.screenshot({path:'tmp/ap2.png'})
+   await h.evaluate(()=>hot.message('off'))
+   await h.click('#wifiMode')
+   await h.screenshot({path:'tmp/small.png'})
+   await m.goto(s.url+'/play')
+   const pin=await h.locator('#pin').textContent()
+   await m.fill('#code',String((Number(pin)+1)%1000000).padStart(6,'0'))
+   await m.click('#enter')
+   await m.waitForFunction(()=>document.getElementById('prompt').textContent.includes('变更'))
+   await m.fill('#code',pin)
+   await m.click('#enter')
+   await m.waitForSelector('#watch')
+   console.log('Hotspot UI steps, invalid code fallback + correct pairing passed')
+   await h.click('#web')
+   await h.fill('#url',root+'/test.mp4')
+   await h.click('#urlForm button')
+   await m.waitForFunction(()=>document.querySelector('video').videoWidth===1920)
+   assert.equal(await m.locator('video').evaluate(v=>v.currentSrc),root+'/test.mp4')
+   await h.click('#stop')
+   await m.waitForSelector('#wait')
+   console.log('Manual web original playback passed')
+   const tab=await s.page()
+   await tab.goto(root)
+   await tab.waitForFunction(()=>document.querySelector('video').videoWidth===1920)
+   // Run the extension payload and bridge in separate pages, using a local mock of chrome.runtime.
+   const sandbox={chrome:{action:{onClicked:{addListener(){}}},runtime:{onMessage:{addListener(){}}}}}
+   vm.runInNewContext(ext,sandbox)
+   const bridge=sandbox.bridge.toString().replace("Number(location.port)>5807","Number(location.port)>60000")
+   await h.evaluate(()=>{window.chrome.runtime={id:'test',onMessage:{addListener(cb){window.respond=cb}}}})
+   assert.ok(await h.evaluate('('+bridge+')()'))
+   await tab.exposeFunction('postToController',async msg=>h.evaluate(m=>new Promise(resolve=>{window.respond(m,{id:'test'},resolve)}),msg))
+   await tab.evaluate(()=>window.chrome.runtime={sendMessage:m=>window.postToController(m)})
+   assert.equal(await tab.evaluate('('+sandbox.startSource.toString()+')(1,"unit-test")'),'live')
+   await h.waitForSelector('#external')
+   await m.waitForFunction(()=>document.querySelector('video').videoWidth===1920)
+   await tab.locator('video').evaluate(v=>{v.currentTime=1.2;return v.play()})
+   await m.waitForFunction(()=>{const v=document.querySelector('video');return v.currentTime>1.4&&!v.paused})
+   await tab.locator('video').evaluate(v=>{v.pause();v.currentTime=4.2})
+   await m.waitForFunction(()=>{const v=document.querySelector('video');return Math.abs(v.currentTime-4.2)<.1&&v.paused})
+   await tab.evaluate(()=>window.ycStop(true))
+   await m.waitForSelector('#wait')
+   console.log('Extension source/bridge test with simulated Chrome messaging: playback, seek, stop passed')
+   assert.deepEqual(s.err,[])
+ }finally{remote.close();await s.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

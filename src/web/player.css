@@ -1,0 +1,46 @@
+.player{color:#f8f9ff;background:radial-gradient(ellipse at 95% 8%,#4c3a942e,transparent 45%),radial-gradient(ellipse at 5% 60%,#24285e70,transparent 55%),#101127;min-height:100dvh;color-scheme:dark;-webkit-tap-highlight-color:transparent}
+.mobile{max-width:700px;margin:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;padding:max(env(safe-area-inset-top),24px) 22px max(env(safe-area-inset-bottom),23px);gap:32px}
+.top,.line,.actions,.bottom,#state{display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:21px}.brand img{width:35px;height:35px}
+#state,.bottom{gap:10px;font-size:13px;color:#b9bad9}
+.up .dot{background:#5befbe}.bottom{justify-content:center;font-size:12px;color:#989cbe}
+.bottom i{width:16px;height:16px}
+#login{text-align:center;max-width:400px;margin:auto;width:100%}
+.welcome{aspect-ratio:2.05;background:url('/dusk.svg') center/cover;border-radius:24px;box-shadow:0 16px 56px #08072585;margin:0 0 34px;border:1px solid #ffffff21}
+#login h1{font-size:30px}
+.player p{color:#b2b6d4;line-height:1.55;font-size:14px;margin-top:9px}
+input{background:#ffffff0d;border:1px solid #ffffff26;color:white;width:100%;letter-spacing:12px;padding:15px 0 15px 12px;font:600 29px/1.25 ui-monospace,monospace;font-variant-numeric:tabular-nums;border-radius:16px;text-align:center;margin:23px 0 14px}
+input::placeholder{color:#747699}
+.primary{width:100%;min-height:54px;font-size:17px;border-radius:16px;background:linear-gradient(117deg,#8278ff,#5552ea)}
+#back{margin:18px auto;color:#bebaff;font-size:15px}
+small{display:block;font-size:13px;color:#9296b9;text-align:center;margin-top:23px}
+#screen{aspect-ratio:16/9;position:relative;overflow:hidden;border:1px solid #ffffff15;border-radius:20px;background:#03030b;box-shadow:0 15px 45px #0004;display:grid;place-items:center;touch-action:manipulation}
+#screen video,#screen canvas,#wait,#issue{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#screen.cover video,#screen.cover canvas{object-fit:cover}
+#wait,#issue{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:7%;font-size:17px;background:#1a1a4e url('/dusk.svg') center/cover}
+#wait i{margin-bottom:14px;width:32px;height:32px}
+#wait p{margin-top:4px;font-size:13px;color:#dcdcfb}
+#issue{align-items:center;text-align:center;background:#0c0c21ee;gap:12px;padding:20px;font-size:14px;line-height:1.65}
+#issue button,#resume{padding:11px 18px;font-size:14px;border-radius:30px;background:#ffffff24;backdrop-filter:blur(12px)}
+#resume{position:relative;background:#181935b8;z-index:2}
+.line{margin:29px 0 25px;gap:12px}.line>div{min-width:0}
+.line h2{white-space:nowrap;text-overflow:ellipsis;display:block;overflow:hidden;font-size:21px}
+.line p{font-size:13px;font-variant-numeric:tabular-nums}
+#leave{color:#dddff4;background:#ffffff0d;border:1px solid #ffffff19;border-radius:50%;width:43px;height:43px;flex-shrink:0}
+.actions{gap:12px}
+.actions button{flex:1;font-size:13px;font-weight:500;background:#ffffff0d;border:1px solid #ffffff13;border-radius:19px;flex-direction:column;min-height:86px;gap:10px}
+.actions button.on{background:#5953e9;border-color:#ffffff20}
+.actions i{width:23px;height:23px}
+#toast{background:#eff0ff;color:#181931}
+.player.immersed{overflow:hidden;background:black}
+.immersed .mobile{max-width:none;padding:0;min-height:100dvh}
+.immersed .top,.immersed .bottom,.immersed #tip{display:none}
+.immersed #watch,.immersed #screen{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+.immersed .line,.immersed .actions{position:fixed;z-index:3;margin:0;transition:opacity .22s}
+.immersed .line{top:0;left:0;right:0;padding:max(15px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 25px max(24px,env(safe-area-inset-left));background:linear-gradient(#000a,transparent);pointer-events:none}
+.immersed .line h2{font-size:16px}.immersed .line p{margin-top:1px;color:white}.immersed #leave{pointer-events:auto;backdrop-filter:blur(12px)}
+.immersed .actions{bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:18px;padding:6px;border:1px solid #fff2;background:#13142e99;backdrop-filter:blur(21px);border-radius:40px}
+.immersed .actions button{min-height:47px;min-width:47px;border-radius:50%;border:none}
+.immersed .actions span{display:none}
+.immersed.clean .actions,.immersed.clean .line,.immersed.clean #leave{opacity:0;pointer-events:none}
+@media(max-height:510px) and (orientation:landscape){#login{max-width:340px}.welcome{display:none}.mobile{gap:13px;padding:12px 45px}#login h1{font-size:22px}input{font-size:21px;padding:9px;margin:10px 0}.primary{min-height:40px}small{margin-top:9px}}

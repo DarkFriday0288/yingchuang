@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>映窗 · 网页与窗口投屏</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+<script defer src="/common.js"></script><script defer src="/qr.js"></script><script defer src="/relay-send.js"></script><script defer src="/host.js"></script><script defer src="/hotspot.js"></script>
+</head><body class="desktop">
+<header><div class="wrap bar">
+  <div class="brand"><img src="mark.svg" alt="">映窗<span>投屏控制台</span></div>
+  <nav><button id="help"><i data-icon="help"></i>使用指南</button><em></em><button id="quit"><i data-icon="quit"></i>退出</button></nav>
+</div></header>
+<main class="wrap">
+  <div class="notice" role="alert" id="notice" hidden></div>
+  <section class="layout">
+    <div class="left card">
+      <div class="stage" id="stage">
+        <video muted playsinline id="preview" hidden></video>
+        <div class="hero" id="hero">
+          <div class="eyebrow"><i data-icon="cast"></i> 单窗口投屏</div>
+          <h1>只分享你选的窗口</h1>
+          <p>窗口内切换标签页，手机画面同步更新</p>
+          <button id="start" class="bright"><i data-icon="window"></i>固定窗口</button>
+        </div>
+        <button id="zoom" class="glass" title="全屏预览" aria-label="全屏预览" hidden><i data-icon="full"></i></button>
+        <div id="external" hidden><i data-icon="globe"></i><strong>网页原片同步中</strong><p>请在原来的网页播放、暂停或拖动进度</p></div>
+      </div>
+      <div id="pinned" hidden><i data-icon="window"></i><div><h2>窗口已固定</h2><p>手机跟随窗口内的操作，切到其他窗口不影响投屏</p></div><button class="soft" id="change"><i data-icon="refresh"></i>更换窗口</button></div>
+      <div id="sources" class="sources" aria-label="选择投屏来源">
+        <button id="window"><i data-icon="window"></i><span>应用窗口<small>EVShare 等</small></span></button>
+        <button id="tab"><i data-icon="globe"></i><span>浏览器标签页<small>仅分享一个网页</small></span></button>
+        <button id="local"><i data-icon="film"></i><span>本地视频<small>原片直放</small></span></button>
+        <button id="web"><i data-icon="link"></i><span>网页原片<small>直链或扩展</small></span></button>
+      </div>
+    </div>
+    <aside class="card">
+      <div class="asideHead"><h2><i data-icon="phone"></i>连接手机</h2><button id="renew" aria-label="刷新配对码" title="刷新配对码"><i data-icon="refresh"></i></button></div>
+      <div class="modes"><button id="wifiMode" aria-pressed="true">局域网</button><button id="apMode" aria-pressed="false">电脑热点</button></div>
+      <div id="apPanel" hidden>
+        <div id="apSetup">
+          <h3>用电脑创建 Wi-Fi</h3>
+          <p>打开电脑 Wi-Fi，单拨、多拨都无需选线路。</p>
+          <div><button id="editPrefs" disabled><i data-icon="wifi"></i>名称与密码<span id="prefSummary">读取中…</span><i data-icon="arrow"></i></button></div>
+          <button id="shareAP"><i data-icon="globe"></i><span>投屏并共享宽带<small>自动连接，无法共享时仅投屏</small></span><i data-icon="arrow"></i></button>
+          <button id="localAP"><i data-icon="cast"></i><span>仅投屏<small>可看窗口和本地文件，无需上网</small></span><i data-icon="arrow"></i></button>
+          <p id="apMsg" role="status">退出映窗后自动关闭热点。</p>
+          <div class="apLinks"><button id="osSettings">系统热点设置</button><button id="osScan">检测已有热点</button></div>
+        </div>
+        <div id="apLive" hidden>
+          <div id="apSteps"><button id="step1" class="active">1　连 Wi-Fi</button><i data-icon="arrow"></i><button id="step2">2　看画面</button></div>
+          <div id="apState" role="status"></div>
+          <div id="apQrFrame"><canvas id="apQr" aria-label="连接热点或打开画面"></canvas></div>
+          <div id="credentials"></div>
+          <button id="nextStep" class="primary">已连接，显示投屏码</button>
+          <button id="endAP">关闭电脑热点</button>
+        </div>
+      </div>
+      <div id="pairing">
+        <div id="codeFrame"><canvas id="qr" aria-label="扫码连接映窗"></canvas></div>
+        <strong>用手机相机扫码观看</strong>
+        <p>手机和电脑需连入同一局域网</p>
+        <div class="pin"><span>配对码</span><b id="pin">······</b><button id="copy" title="复制含配对密钥的观看链接" aria-label="复制观看链接"><i data-icon="copy"></i></button></div>
+      </div>
+      <div id="connected" hidden>
+        <div class="phoneArt"><i data-icon="check"></i></div>
+        <strong id="device">已连接手机</strong><p id="deviceIP"></p>
+        <p id="recv">等待选择来源</p>
+        <button id="transport" class="soft" hidden>切换到兼容传输</button>
+        <button class="soft" id="kick">断开并重置配对码</button><button id="connectedOff" hidden>同时关闭热点</button>
+      </div>
+      <div class="ip" id="ip"><i data-icon="wifi"></i><select aria-label="选择局域网地址" id="lan"></select></div>
+    </aside>
+  </section>
+  <section class="card status">
+    <div class="forward">
+      <div class="statusicon" id="indicator"><i data-icon="cast"></i></div>
+      <div class="summary"><h2 id="title">等待选择来源</h2><p id="detail">可以先扫码，也可以先选窗口</p></div>
+    </div>
+    <div class="options">
+      <label id="profileBox"><select id="profile" aria-label="窗口和标签页帧率"><option value="60">原尺寸 · 60 帧优先</option><option value="30">原尺寸 · 30 帧优先</option></select></label>
+      <button id="audio" class="switch" role="switch" aria-checked="true" title="仅共享所选来源的声音"><i data-icon="volume"></i><span>共享声音</span><b></b></button>
+      <button id="stop" class="danger" hidden><i data-icon="stop"></i>停止投屏</button>
+    </div>
+  </section>
+  <footer><span id="state"><b class="dot"></b><span id="online">正在连接</span></span><span>本地视频与网页原片直放不转码 · 窗口与标签页实时编码</span></footer>
+</main>
+<dialog id="apPrefs" aria-labelledby="prefTitle"><form id="prefForm" class="modal" autocomplete="off">
+  <h2 id="prefTitle">热点名称与密码</h2>
+  <button type="button" data-dismiss aria-label="关闭"><i data-icon="close"></i></button>
+  <p>适用于「仅投屏」和「投屏并共享宽带」。</p>
+  <label for="ssid">热点名称<span id="bytes">0 / 32 字节</span></label>
+  <input id="ssid" placeholder="留空则每次随机生成" maxlength="32" spellcheck="false" autocapitalize="off" autocomplete="off">
+  <h3 id="passTitle">热点密码</h3>
+  <div class="modes" role="group" aria-labelledby="passTitle">
+    <button id="autoPass" type="button" aria-pressed="true">每次随机</button>
+    <button id="fixedPass" type="button" aria-pressed="false">固定密码</button>
+  </div>
+  <div id="passField" hidden>
+    <input id="passcode" aria-label="固定密码" type="password" placeholder="请输入 8–63 位密码" spellcheck="false" autocapitalize="off" autocomplete="new-password">
+    <button type="button" id="revealPass" aria-pressed="false">显示</button>
+  </div>
+  <p id="passHint"></p>
+  <p id="prefsAlert" role="alert" hidden></p>
+  <div class="saveRow"><button type="button" id="clearPrefs">恢复随机</button><button class="primary" id="savePrefs" type="submit">保存设置</button></div>
+</form></dialog>
+<dialog id="guide"><div class="modal"><h2>使用指南</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button>
+  <h3>1　连接手机</h3><p>已有局域网时，让手机和电脑连到同一路由器，用相机扫右侧二维码，在 Safari 打开。可通过分享菜单添加到主屏幕。下次打开输入电脑上的六位配对码。</p>
+  <h3>用电脑开热点</h3><p>打开电脑 Wi-Fi，点「电脑热点」。单拨和多拨都可以直接点「投屏并共享宽带」，映窗会自动尝试共享可用的有线宽带，无法共享时会切换到「仅投屏」。不需要上网可选「仅投屏」。点「名称与密码」可固定热点信息，默认每次随机。修改前请先关闭热点。先扫码连 Wi-Fi，再扫投屏码。手机提示无互联网时请保持连接。</p>
+  <h3>2　固定一个窗口</h3><p>点「固定窗口」，选 EVShare 播放窗口或整个浏览器窗口。窗口内切换网页、滚动或播放都会同步，弹出的独立窗口不会传输。若只想显示一个网页，才选「浏览器标签页」。更换窗口无需重新扫码。</p>
+  <h3>3　选择原片画质</h3><p>点「本地视频」直接读取原文件。点「网页原片」可用扩展或视频直链。窗口和标签页会重新编码，帧率随设备与网络变化。受保护内容可能黑屏，最小化窗口可能停帧。</p>
+  <h3>连不上或没有声音</h3><p>请使用可信的专用网络，检查 Windows 防火墙和路由器设备隔离。请勿分享二维码或配对码。手机点声音按钮取消静音。浏览器未提供窗口声音时可改选网页标签或原片。</p>
+</div></dialog>
+<dialog id="source"><div class="modal"><h2>网页原片</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button>
+  <p>手机直接读取同一个视频地址，电脑控制进度。不会转发登录信息。请只使用允许分享、手机也能打开的链接。</p>
+  <form id="urlForm"><label for="url">视频直链</label><input id="url" type="url" placeholder="https://…/video.mp4" required maxlength="7800" autocomplete="off"><button class="primary">播放原片</button></form>
+  <h3>从正在播放的网页选择</h3><p>在 Chrome 或 Edge 的「管理扩展程序」里开启开发者模式，加载下方文件夹中的扩展。回到播放视频的网页，点扩展图标发送当前视频。再次点击可停止。</p>
+  <button class="soft" id="folder">打开扩展文件夹</button>
+  <p>动态分片、登录限制或加密视频可能无法直放。可改用「浏览器标签页」，画质取决于窗口尺寸和实时编码。</p>
+</div></dialog>
+<dialog id="duplicate"><div class="modal"><h2>已打开另一个控制台</h2><p>在这里接管会停止原来的投屏，并重置配对码。</p><button class="primary" id="take">在这里接管</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
