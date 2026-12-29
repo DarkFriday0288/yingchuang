@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Collections.Generic;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using Windows.Devices.WiFiDirect;
@@ -13,6 +14,10 @@ namespace YingChuang {
     // A transient Wi-Fi Direct group doesn't turn on Internet Connection Sharing.
     // Windows Mobile Hotspot is a separate, explicitly selected per-session mode.
     sealed class Hotspot {
+        internal static bool CanStart { get { return !Program.Test; } }
+        const uint Continuous=0x80000000, SystemRequired=1;
+        [DllImport("kernel32.dll")]
+        static extern uint SetThreadExecutionState(uint flags);
         readonly List<WiFiDirectDevice> devices = new List<WiFiDirectDevice>();
         readonly ManualResetEvent cancel = new ManualResetEvent(false);
         readonly ManualResetEvent ended = new ManualResetEvent(false);
@@ -188,12 +193,18 @@ namespace YingChuang {
             return true;
         }
         void Run() {
+            bool awake=false;
             try {
                 if (Adapter()!=null)
                     throw new InvalidOperationException("检测到已有热点或无线直连，请直接扫码或先关闭原来的热点");
-                var upstream=Uplink.Start(share,Uplink.List,TryInternet,StartLocal,()=>cancel.WaitOne(0));
+                var upstream=Uplink.Start(share,Uplink.List,TryInternet,StartLocal,()=>cancel.WaitOne(0),
+                    ms=>cancel.WaitOne(ms),seconds=>emit("waitLine "+seconds));
                 if(cancel.WaitOne(0)) return;
+                // This is scoped to this worker thread. Allow display timeout
+                // and explicit sleep, and never change the Windows power plan.
+                awake=SetThreadExecutionState(Continuous|SystemRequired)!=0;
                 Announce(upstream);
+                if(!awake)emit("apPowerWarning");
                 string current=null;
                 int attempts=0;
                 for(int tick=0;!cancel.WaitOne(400);tick++) {
@@ -241,6 +252,7 @@ namespace YingChuang {
                 } catch {}
                 try { if(ap!=null) ap.Stop(); } catch {}
                 if(!StopShared())reason="请在 Windows 设置中检查并关闭移动热点";
+                if(awake)SetThreadExecutionState(Continuous);
                 emit(reason==null?"off":"apError "+reason);
                 ended.Set();
             }

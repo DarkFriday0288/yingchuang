@@ -66,7 +66,7 @@ async function test() {
    assert.equal((await fetch(src,{headers:{range:'bytes=9999999999999-'}})).status,416)
    console.log('SHA-256 matches, full file + ranges + HEAD + invalid range passed')
    await join()
-   const details=p=>p.locator('video').evaluate(v=>[v.duration,v.currentTime,v.paused,v.videoWidth,v.videoHeight,v.error?.message])
+   const details=p=>p.locator(p===h?'#preview':'#playback').evaluate(v=>[v.duration,v.currentTime,v.paused,v.videoWidth,v.videoHeight,v.error?.message])
    await delay(700)
    console.log('Players',await details(h),await details(m))
    await m.waitForFunction(()=>document.querySelector('video').videoWidth===1920)

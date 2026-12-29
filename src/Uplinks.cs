@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net.NetworkInformation;
 using Windows.Networking.Connectivity;
@@ -53,17 +54,43 @@ namespace YingChuang {
             } catch { /* Some Windows policies restrict full enumeration. */ }
             return list;
         }
+        internal const int StartupSeconds=15;
         internal static Uplink Start(bool share,Func<List<Uplink>> lookup,Func<Uplink,bool> tryInternet,
-                                    Action local,Func<bool> stopped) {
+                                    Action local,Func<bool> stopped,Func<int,bool> waitForStop=null,
+                                    Action<int> waiting=null) {
             if(stopped())return null;
             if(share) {
-                List<Uplink> list;
-                try {list=lookup();} catch {list=new List<Uplink>();}
-                var seen=new HashSet<Guid>();
-                foreach(var line in list.Where(p=>p.Enabled).OrderByDescending(p=>p.Preferred).ThenByDescending(p=>p.Verified)) {
+                // PPP can obtain an interface before its route and sharing capability
+                // are ready. Re-enumerate before starting any local-only access point.
+                var clock=Stopwatch.StartNew();
+                var provisional=new HashSet<Guid>();
+                var retryAfter=new Dictionary<Guid,int>();
+                for(int tick=0; ;tick++) {
                     if(stopped())return null;
-                    if(!seen.Add(line.Adapter))continue;
-                    if(tryInternet(line))return line;
+                    List<Uplink> list;
+                    try {list=lookup();} catch {list=new List<Uplink>();}
+                    int elapsed=Math.Max(tick,(int)clock.Elapsed.TotalSeconds);
+                    int left=waitForStop==null?0:StartupSeconds-elapsed;
+                    foreach(var line in list.Where(p=>p.Enabled).OrderByDescending(p=>p.Preferred).ThenByDescending(p=>p.Verified)) {
+                        if(stopped())return null;
+                        if(!line.Verified) {
+                            // Keep multi-dial support when Windows never marks a secondary PPP as online.
+                            if((left>0 && elapsed<4) || retryAfter.ContainsKey(line.Adapter) || !provisional.Add(line.Adapter))continue;
+                        } else {
+                            // Retry a transient refusal once. Never call StartTetheringAsync every second.
+                            int next;
+                            if(retryAfter.TryGetValue(line.Adapter,out next)) {
+                                if(elapsed<next)continue;
+                                retryAfter[line.Adapter]=int.MaxValue;
+                            } else retryAfter[line.Adapter]=elapsed+3;
+                        }
+                        if(tryInternet(line))return line;
+                    }
+                    if(left<=0 || stopped())break;
+                    int budget=StartupSeconds*1000-(int)clock.ElapsedMilliseconds;
+                    if(budget<=0)break;
+                    if(waiting!=null)waiting(Math.Min(left,(budget+999)/1000));
+                    if(waitForStop(Math.Min(1000,budget)))return null;
                 }
             }
             if(!stopped())local();

@@ -9,7 +9,8 @@ const chromePath='C:/Program Files/Google/Chrome/Application/chrome.exe'
 const file=path.join(tmp,'test-video.mp4')
 async function start(port, opts={}) {
  const url='http://127.0.0.1:'+port
- const server=spawn(exe,['--test',String(port),file],{cwd:process.cwd(),windowsHide:true})
+ const binary=opts.apFixture?path.join(tmp,'background-test.exe'):(opts.packagedExecutable||exe)
+ const server=spawn(binary,[opts.tls?'--test-tls':'--test',String(port),file,...(opts.library?[opts.library]:[])],{cwd:process.cwd(),windowsHide:true})
  let browser,err=[]
  try {
   for(let i=0; i<70; i++) {
@@ -17,8 +18,10 @@ async function start(port, opts={}) {
    if(await fetch(url).then(r=>r.ok).catch(()=>false)) break
    await delay(150)
   }
-  browser=await chromium.launch({executablePath:chromePath,headless:true,artifactsDir:tmp,timeout:18000,
-   args:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling',
+  const unthrottled=['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']
+  browser=await chromium.launch({executablePath:opts.browserPath||chromePath,headless:true,artifactsDir:tmp,timeout:18000,
+   ignoreDefaultArgs:opts.apFixture?unthrottled:undefined,
+   args:[...(opts.apFixture?[]:unthrottled),
     '--no-first-run','--no-default-browser-check','--disk-cache-dir='+path.join(tmp,'cache'+port),...(opts.args||[])]})
   async function page(mobile=false) {
     // Both emulations run in desktop Chromium. Real-device testing is separate.

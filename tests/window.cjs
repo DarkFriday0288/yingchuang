@@ -38,6 +38,8 @@ async function test(){
    await h.screenshot({path:'tmp/home.png'})
    await h.click('#start')
    await h.waitForSelector('#pinned')
+   assert.ok(await h.isVisible('#library'))
+   assert.ok(await h.isVisible('#secure'))
    assert.equal(await h.evaluate(()=>lastOptions.monitorTypeSurfaces),'exclude')
    assert.equal(await h.evaluate(()=>lastOptions.video.displaySurface),'window')
    assert.equal(await h.evaluate(()=>lastOptions.windowAudio),'window')
@@ -95,4 +97,5 @@ async function test(){
    assert.deepEqual(err,[])
  } finally{await s.close()}
 }
-test().catch(e=>{console.error(e);process.exitCode=1})
+module.exports={mock}
+if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1})

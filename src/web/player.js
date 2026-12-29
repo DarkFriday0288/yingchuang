@@ -2,89 +2,154 @@
 const video=$('playback'), landscape=matchMedia('(orientation: landscape)')
 let socket, key='', session=null, rtc=null, paired=false, exit=false, locked=false, unmuted=false
 let relay=null
-let retryTimer, failTimer, hideTimer, ticker, clock=null, lastSource='', wake=null, manual=false
+let retryTimer, pairTimer, probeTimer, failTimer, hideTimer, ticker, clock=null, lastSource='', wake=null, manual=false
 const signal=data=>send(socket,data)
 const cached=()=>{try{return sessionStorage.getItem('yc-key')||''}catch{return ''}}
 const save=value=>{try{sessionStorage.setItem('yc-key',value)}catch{}}
-if(/^#[\w-]{22}$/.test(location.hash)) {
-  key=location.hash.slice(1)
-  history.replaceState(null,'',location.pathname)
+const shareLink=/^#([\w-]{22})(?:\.([0-9A-F]{64}))?$/
+if(shareLink.test(location.hash)) {
+  key=location.hash.slice(1,23)
+  try { history.replaceState(null,'',location.pathname) } catch {}
 } else key=cached()
-$('addr').textContent=location.host
+$('addr').textContent=(location.protocol==='https:'?'已加密 · ':'')+location.host
 $('back').hidden=!window.webkit?.messageHandlers?.yc
 $('back').onclick=()=>$('leave').click()
 
-function login(text) {
+const code=$('code'), enter=$('enter')
+const hint='输入电脑上显示的 6 位配对码'
+const unreachable='连不上电脑，请检查 Wi-Fi，或重新扫电脑上的投屏码'
+const messages={
+  wrong:'配对码有误或已变更，请核对电脑上的 6 位数字',limit:'尝试次数过多，请稍等一分钟或扫码连接',
+  network:'请先连上电脑创建的 Wi-Fi，再扫第二个投屏码',
+  reset:'电脑已更新配对码，请重新扫码',busy:'电脑已连接其他设备，请先断开',
+  hostLeft:'电脑已退出投屏，请重新打开映窗',nohost:'请先在电脑打开映窗控制台',replaced:'已在其他页面连接'
+}
+function login(text=hint,{busy='',error=false,invalid=false}={}) {
   $('prompt').textContent=text
-  $('code').value=''
+  $('prompt').classList.toggle('error',error)
   $('login').hidden=false
   $('watch').hidden=true
-  $('enter').disabled=false
-  $('online').textContent='等待配对'
+  code.setAttribute('aria-invalid',String(invalid))
+  code.readOnly=enter.disabled=!!busy
+  enter.textContent=busy ? busy+'…' : key && !code.value ? '重新连接' : '连接'
+  $('online').textContent=busy || (error?'未连接':'等待配对')
   $('state').classList.remove('up')
 }
-function connect() {
-  clearTimeout(retryTimer)
-  if(exit) return
-  const ws=socket=new WebSocket('ws://'+location.host+'/join')
+function closeSocket() {
+  clearTimeout(pairTimer);clearTimeout(retryTimer);clearTimeout(probeTimer)
+  const old=socket
+  socket=null
+  old?.close()
+}
+function lost(ws,text=unreachable) {
+  if(ws!==socket || exit)return
+  closeSocket()
+  if(!paired) {login(text,{error:true});return}
+  paired=false;clear()
+  login('与电脑的连接中断，正在重连…',{busy:'正在重连'})
+  retryTimer=setTimeout(()=>connect(key),1800)
+}
+// A suspended Safari tab can retain an apparently open socket. Check the
+// round trip when coming back, including while waiting for a selected window.
+function probe(ws) {
+  if(ws!==socket || !paired)return
+  clearTimeout(probeTimer)
+  if(document.hidden)return
+  if(ws.readyState!==1)return lost(ws)
+  probeTimer=setTimeout(()=>lost(ws),6000)
+  try { ws.send('ping') } catch { lost(ws) }
+}
+function scheduleProbe(ws) {
+  clearTimeout(probeTimer)
+  probeTimer=setTimeout(()=>probe(ws),12000)
+}
+function connect(credential) {
+  closeSocket()
+  if(!credential) { login();return }
+  exit=false
+  login('正在连接电脑…',{busy:'连接中'})
+  let ws
+  try {
+    const localTest=location.hostname==='127.0.0.1' && location.protocol==='http:'
+    if(!localTest && location.protocol!=='https:')throw Error('Encrypted connection required')
+    ws=socket=new WebSocket((localTest?'ws://':'wss://')+location.host+'/join')
+  } catch {
+    login('无法建立连接，请允许浏览器访问本地网络后重试',{error:true})
+    return
+  }
   ws.binaryType='arraybuffer'
+  // One deadline covers both opening the socket and receiving the pair reply.
+  pairTimer=setTimeout(()=>lost(ws,'连接超时，请检查 Wi-Fi 后重试，或重新扫描投屏码'),6000)
   ws.onopen=()=>{
-    if(ws!==socket) return
-    if(key) send(ws,'pair '+key)
-    else login('输入电脑上显示的 6 位配对码')
+    if(ws!==socket)return
+    login('电脑已响应，正在核对配对码…',{busy:'配对中'})
+    try { ws.send('pair '+credential) } catch { lost(ws) }
   }
   ws.onmessage=e=>{
     if(ws!==socket) return
     const s=e.data
     if(typeof s!=='string') { if(paired && relay)relay.packet(s);return }
+    if(s==='pong' && paired) {shelf.visible(true);scheduleProbe(ws);return}
+    if(paired && s.startsWith('library ')) {shelf.receive(JSON.parse(s.slice(8)));return}
+    if(paired && s.startsWith('libraryError ')) {shelf.failed(...s.slice(13).split(' '));return}
     if(s.startsWith('s{')) {
       if(paired) receive(JSON.parse(s.slice(1))).catch(()=>{if(rtc) useRelay()})
       return
     }
     if(s.startsWith('paired ')) {
+      clearTimeout(pairTimer)
       paired=true
       key=s.slice(7);save(key)
+      code.value=''
       $('state').classList.add('up')
       $('login').hidden=true;$('watch').hidden=false
       $('online').textContent='已连接'
-      $('enter').disabled=false
+      scheduleProbe(ws)
       signal({type:'device',name:/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':'设备'})
       return
     }
-    const messages={
-      wrong:'配对码已变更，请输入电脑上的新配对码',limit:'尝试次数过多，请稍等一分钟或扫码连接',
-      reset:'电脑已更新配对码，请重新扫码',busy:'电脑已连接其他设备，请先断开',
-      hostLeft:'电脑已退出投屏，请重新打开映窗',nohost:'请先在电脑打开映窗控制台',replaced:'已在其他页面连接'
-    }
     if(messages[s]) {
-      paired=false;clear();key='';save('');login(messages[s])
-      if(['reset','hostLeft','replaced'].includes(s)) {exit=true;ws.close()}
+      closeSocket()
+      paired=false;clear();key='';save('')
+      login(messages[s],{error:true,invalid:s==='wrong'})
     }
   }
-  ws.onclose=()=>{
-    if(ws!==socket||exit) return
-    paired=false; clear()
-    login('与电脑的连接中断，正在重连…')
-    $('online').textContent='重连中'
-    retryTimer=setTimeout(connect,1800)
-  }
+  ws.onerror=ws.onclose=()=>lost(ws)
+}
+function digits(raw) {
+  return raw.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).replace(/[\s-]/g,'')
+}
+code.oninput=()=>{
+  if(enter.disabled || paired)return
+  const cleaned=digits(code.value)
+  if(cleaned!==code.value)code.value=cleaned
+  login()
 }
 $('codeForm').onsubmit=e=>{
   e.preventDefault()
-  const value=$('code').value.trim()
-  if(!/^\d{6}$/.test(value)) return
-  exit=false;key=value
-  $('enter').disabled=true
-  if(socket?.readyState===1) send(socket,'pair '+key)
-  else connect()
+  if(enter.disabled || paired)return
+  const value=digits(code.value)
+  if(!value && key) return connect(key)
+  if(!/^\d{6}$/.test(value)) {
+    const text=!value?'请先填写电脑上的 6 位配对码':/^\d{1,5}$/.test(value)?
+      '配对码还差 '+(6-value.length)+' 位，请补齐后再连接':'配对码应为 6 位数字，请检查输入'
+    login(text,{error:true,invalid:true})
+    code.focus()
+    return
+  }
+  code.value=value
+  code.blur()
+  key=''
+  connect(value)
 }
 $('leave').onclick=()=>{
   exit=true;paired=false;key='';save('');clear()
-  socket?.close()
+  closeSocket()
   login('已断开。重新输入配对码即可连接')
   window.webkit?.messageHandlers?.yc?.postMessage('leave')
 }
 function clear() {
+  shelf.close()
   session=null
   relay?.close();relay=null
   video.hidden=false
@@ -151,6 +216,7 @@ function openSession(data) {
 }
 async function receive(data) {
   if(data.type==='wait') {clear();return}
+  if(data.type==='library') {clear();shelf.open(data);return}
   if(data.type==='direct') {
     const src=data.local ? (/^\/media\/[\w-]{22}\.(mp4|mov|m4v|webm|mkv|ogv)$/i.test(data.url)?data.url:null) : readonlyURL(data.url)
     openSession(data)
@@ -348,23 +414,29 @@ document.addEventListener('fullscreenchange',()=>{
   if(!document.fullscreenElement && manual) {manual=false;locked=true;layout()}
 })
 video.addEventListener('webkitendfullscreen',()=>{manual=false;locked=true;layout();if(!clock?.paused)play()})
-landscape.addEventListener('change',()=>{locked=false;layout()})
+const orientationChanged=()=>{locked=false;layout()}
+if(landscape.addEventListener) landscape.addEventListener('change',orientationChanged)
+else landscape.addListener?.(orientationChanged)
 $('screen').onclick=()=>{
   if(!document.body.classList.contains('immersed')) return
   if(document.body.classList.contains('clean')) reveal()
   else document.body.classList.add('clean')
 }
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)shelf.visible(false)
   keepAwake()
-  if(document.hidden || exit) return
-  if(socket?.readyState>1) connect()
-  else if(relay) { if(performance.now()-relay.last>3000)signal({type:'retry'}) }
+  if(document.hidden || exit || !paired) return
+  probe(socket)
+  if(!paired)return
+  if(relay) { if(performance.now()-relay.last>3000)signal({type:'retry'}) }
   else if(session?.type==='direct') signal({type:'sync'})
   else if(rtc?.peer.connectionState==='connected') play()
   else if(session)signal({type:'retry'})
 })
-window.addEventListener('pagehide',()=>{exit=true;clear();socket?.close()})
-window.addEventListener('hashchange',()=>{if(/^#[\w-]{22}$/.test(location.hash)) location.reload()})
-window.addEventListener('pageshow',e=>{if(e.persisted){exit=false;connect()}})
+window.addEventListener('pagehide',()=>{exit=true;paired=false;closeSocket();clear()})
+window.addEventListener('hashchange',()=>{if(shareLink.test(location.hash)) location.reload()})
+window.addEventListener('pageshow',e=>{if(e.persisted){exit=false;connect(key)}})
 clear()
-connect()
+$('reload').hidden=true
+$('codeForm').hidden=false
+connect(key)

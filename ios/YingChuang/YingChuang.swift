@@ -3,6 +3,8 @@ import AVFoundation
 import VisionKit
 import Vision
 import WebKit
+import CryptoKit
+import Security
 
 @main
 struct YingChuangApp: App {
@@ -18,9 +20,9 @@ struct Destination: Identifiable {
     let address: String
     init?(_ input: String) {
         let s = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        let candidate = s.contains("://") ? s : "http://\(s)/play"
+        let candidate = s.contains("://") ? s : "https://\(s)/play"
         guard var c = URLComponents(string: candidate),
-              c.scheme == "http", let host = c.host, c.user == nil, c.password == nil,
+              c.scheme == "https", let host = c.host, c.user == nil, c.password == nil,
               c.query == nil, ["", "/", "/play"].contains(c.path) else { return nil }
         let ip = host.split(separator: ".", omittingEmptySubsequences: false).compactMap { UInt8($0) }
         guard ip.count == 4, ip.map({ String($0) }).joined(separator: ".") == host,
@@ -28,7 +30,7 @@ struct Destination: Identifiable {
         let port = c.port ?? 5788
         guard (5788...5807).contains(port) else { return nil }
         if let key = c.fragment {
-            guard key.range(of: #"^[a-zA-Z0-9_-]{22}$"#, options: .regularExpression) != nil else { return nil }
+            guard key.range(of: #"^[a-zA-Z0-9_-]{22}\.[A-F0-9]{64}\z"#, options: .regularExpression) != nil else { return nil }
         }
         c.port = port
         c.path = "/play"
@@ -66,7 +68,7 @@ struct Landing: View {
                                 .font(.system(size: 68, weight: .light))
                                 .padding(.vertical, 18)
                             Text("连接你的电脑").font(.title.bold())
-                            Text("先连电脑热点或同一个路由器，再扫描映窗的投屏码。").foregroundStyle(.secondary)
+                            Text("首次使用请先按电脑上的「加密设置」核对并信任证书。连上同一网络后，扫描电脑上的投屏码。").foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center).lineSpacing(5)
                         }
                         .frame(maxWidth: .infinity).padding(26)
@@ -121,7 +123,7 @@ struct Landing: View {
 
     private func connect(_ value: String) {
         guard let target = Destination(value) else {
-            message = "请扫映窗的第二个二维码，或输入局域网地址和端口。"
+            message = "请扫新版映窗的加密投屏码，或输入局域网地址和端口。"
             return
         }
         typing = false
@@ -173,7 +175,7 @@ struct Player: UIViewRepresentable {
         var parent: Player
         init(_ parent: Player) { self.parent = parent }
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            guard let u = action.request.url, u.scheme == "http",
+            guard let u = action.request.url, u.scheme == "https",
                   u.host == parent.url.host, u.port == parent.url.port,
                   u.path == "/play", action.targetFrame?.isMainFrame == true else {
                 decisionHandler(.cancel)
@@ -181,8 +183,30 @@ struct Player: UIViewRepresentable {
             }
             decisionHandler(.allow)
         }
+        func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
+                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            let space = challenge.protectionSpace
+            // The scanned leaf pin is an extra check. It never overrides system trust.
+            if space.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+               space.host == parent.url.host, space.port == parent.url.port,
+               let fragment = parent.url.fragment {
+                guard let trust = space.serverTrust, SecTrustEvaluateWithError(trust, nil),
+                      let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate],
+                      let leaf = chain.first else {
+                    completionHandler(.cancelAuthenticationChallenge, nil)
+                    return
+                }
+                let fingerprint = SHA256.hash(data: SecCertificateCopyData(leaf) as Data)
+                    .map { String(format: "%02X", $0) }.joined()
+                guard fragment.hasSuffix("." + fingerprint) else {
+                    completionHandler(.cancelAuthenticationChallenge, nil)
+                    return
+                }
+            }
+            completionHandler(.performDefaultHandling, nil)
+        }
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            parent.close("无法连接。请允许访问本地网络，检查电脑地址和 Wi-Fi 后重试。")
+            parent.close("无法建立安全连接。请核对「加密设置」里的证书、Wi-Fi 和本地网络权限，再重新扫码。")
         }
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             parent.close("连接已中断，请重新扫码。")

@@ -11,7 +11,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("映窗 · 网页投屏")]
 [assembly: System.Reflection.AssemblyProduct("映窗")]
-[assembly: System.Reflection.AssemblyVersion("1.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.2.0")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace YingChuang {
     internal static class Program {
@@ -20,16 +21,21 @@ namespace YingChuang {
         internal static readonly List<string> Addresses = new List<string>();
         internal static int Port;
         internal static bool Test;
+        internal static bool PlainLoopbackFixture;
         static TcpListener extra;
         static NotifyIcon tray;
-        static EventWaitHandle reopen;
+        static EventWaitHandle reopen, runningVersion;
+        internal static readonly string Version=typeof(Program).Assembly.GetName().Version.ToString(3);
+        static readonly string BuildEvent=@"Local\YingChuang-Build-"+Version;
 
         [STAThread]
         static int Main(string[] args) {
             // The test runner uses only loopback, with no UI or single-instance state.
-            bool test = (args.Length == 2 || args.Length == 3) && args[0] == "--test";
+            bool test = args.Length >= 2 && args.Length <= 4 && (args[0] == "--test" || args[0]=="--test-tls");
             Test=test;
-            if (test && args.Length == 3) Media.Fixture = args[2];
+            PlainLoopbackFixture=test && args[0]=="--test";
+            if (test && args.Length >= 3) Media.Fixture = args[2];
+            if (test && args.Length == 4) Library.Fixture = args[3];
             bool serve = args.Length == 1 && args[0] == "--serve";
             int start = 5788;
             if (test && (!int.TryParse(args[1], out start) || start < 1024 || start > 65535)) return 2;
@@ -37,7 +43,16 @@ namespace YingChuang {
                 if (!test && !serve) {
                     bool first;
                     reopen = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\YingChuang-Open-v1", out first);
-                    if (!first) { reopen.Set(); return 0; }
+                    if (!first) {
+                        try {
+                            using(EventWaitHandle.OpenExisting(BuildEvent)) reopen.Set();
+                        } catch (WaitHandleCannotBeOpenedException) {
+                            MessageBox.Show("电脑右下角的托盘中已有其他版本的映窗在运行。\n请先右键托盘图标，选择「退出映窗」，再打开当前版本。\n退出旧版会停止投屏、共享和它创建的热点。",
+                                "映窗 "+Version+" · 版本提示",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                        }
+                        return 0;
+                    }
+                    runningVersion=new EventWaitHandle(false,EventResetMode.ManualReset,BuildEvent);
                 }
                 var interfaces = new List<string>();
                 // LAN interfaces can disappear during dial-up. Keep the local
@@ -61,7 +76,10 @@ namespace YingChuang {
                     }
                 }
                 if (listeners.Count == 0) throw new Exception("端口无法打开，请退出其他投屏程序后重试。");
-                if (test) Addresses.Add("127.0.0.1");
+                if (test && args[0]=="--test-tls") {
+                    if(!Listen("127.0.0.2"))return 2;
+                    Addresses.Add("127.0.0.2");
+                } else if(test) Addresses.Add("127.0.0.1");
                 ThreadPool.SetMinThreads(12, 8);
                 foreach (var listener in listeners) {
                     var t = new Thread(Accept) { IsBackground = true };
@@ -77,6 +95,8 @@ namespace YingChuang {
                 Room.Shutdown();
                 if (tray != null) { tray.Visible = false; tray.Dispose(); }
                 foreach (var socket in listeners) socket.Stop();
+                Transport.Shutdown();
+                if (runningVersion != null) runningVersion.Dispose();
                 if (reopen != null) reopen.Dispose();
             }
         }
@@ -88,10 +108,12 @@ namespace YingChuang {
             menu.Items.Add("在 Chrome 中打开", null, (s, e) => Open("chrome"));
             menu.Items.Add("在 Edge 中打开", null, (s, e) => Open("msedge"));
             menu.Items.Add(new ToolStripSeparator());
+            var endAP=menu.Items.Add("关闭电脑热点", null, (s, e) => Room.StopHotspot());
+            menu.Opening+=(s,e)=>{endAP.Enabled=Room.HasHotspot;};
             menu.Items.Add("退出映窗", null, (s, e) => Application.ExitThread());
             tray = new NotifyIcon {
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath),
-                Text = "映窗 · 双击打开网页投屏", ContextMenuStrip = menu, Visible = true
+                Text = "映窗 "+Version+" · 双击打开投屏控制台", ContextMenuStrip = menu, Visible = true
             };
             tray.DoubleClick += (s, e) => Open(null);
             var timer = new System.Windows.Forms.Timer { Interval = 350 };

@@ -1,6 +1,12 @@
 'use strict'
 const $ = id => document.getElementById(id)
 const icons = {
+  shield:'M12 2 3.5 5.5v6c0 4.6 3.4 8.5 8.5 10.5 5.1-2 8.5-5.9 8.5-10.5v-6L12 2ZM8 12l2.6 2.6L16 9',
+  folder:'M3 7a2 2 0 0 1 2-2h5l2.5 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
+  back:'M19 12H5m6-6-6 6 6 6',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  next:'M5 5l10 7-10 7zM19 5v14',
+  prev:'M19 5 9 12l10 7zM5 5v14',
   crop:'M3 6h13q2 0 2 2v13M6 3v13q0 2 2 2h13',
   help:'M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20 M9 9a3 3 0 1 1 5 2.24c-1.4 1-2 1.4-2 2.76M12 17h.01',
   quit:'M12 2v10 M6 5a9 9 0 1 0 12 0',
@@ -43,7 +49,8 @@ function send(socket,data) {
 function readonlyURL(raw) {
   try {
     const url = new URL(raw)
-    if (/^https?:$/.test(url.protocol) && !url.username && !url.password && url.href.length<8000) return url.href
+    const fixture=location.hostname==='127.0.0.1' && url.hostname==='127.0.0.1' && url.protocol==='http:'
+    if ((url.protocol==='https:' || fixture) && !url.username && !url.password && url.href.length<8000) return url.href
   } catch {}
   return null
 }

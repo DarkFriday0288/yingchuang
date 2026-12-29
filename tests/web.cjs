@@ -42,7 +42,7 @@ async function test(){
    await h.fill('#url',root+'/test.mp4')
    await h.click('#urlForm button')
    await m.waitForFunction(()=>document.querySelector('video').videoWidth===1920)
-   assert.equal(await m.locator('video').evaluate(v=>v.currentSrc),root+'/test.mp4')
+   assert.equal(await m.locator('#playback').evaluate(v=>v.currentSrc),root+'/test.mp4')
    await h.click('#stop')
    await m.waitForSelector('#wait')
    console.log('Manual web original playback passed')

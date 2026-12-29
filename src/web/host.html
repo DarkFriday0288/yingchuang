@@ -6,7 +6,7 @@
 <script defer src="/common.js"></script><script defer src="/qr.js"></script><script defer src="/relay-send.js"></script><script defer src="/host.js"></script><script defer src="/hotspot.js"></script>
 </head><body class="desktop">
 <header><div class="wrap bar">
-  <div class="brand"><img src="mark.svg" alt="">映窗<span>投屏控制台</span></div>
+  <div class="brand"><img src="mark.svg" alt="">映窗<span>投屏控制台</span><small id="build" title="当前正在运行的 Windows 版映窗" hidden></small></div>
   <nav><button id="help"><i data-icon="help"></i>使用指南</button><em></em><button id="quit"><i data-icon="quit"></i>退出</button></nav>
 </div></header>
 <main class="wrap">
@@ -23,17 +23,24 @@
         </div>
         <button id="zoom" class="glass" title="全屏预览" aria-label="全屏预览" hidden><i data-icon="full"></i></button>
         <div id="external" hidden><i data-icon="globe"></i><strong>网页原片同步中</strong><p>请在原来的网页播放、暂停或拖动进度</p></div>
+        <div id="sharing" class="hero" hidden>
+          <div class="eyebrow"><i data-icon="folder"></i> 手机点播 · 只读共享</div>
+          <h1 id="shareName"></h1>
+          <p id="shareStatus"></p>
+          <button id="changeFolder" class="bright"><i data-icon="refresh"></i>更换文件夹</button>
+        </div>
       </div>
-      <div id="pinned" hidden><i data-icon="window"></i><div><h2>窗口已固定</h2><p>手机跟随窗口内的操作，切到其他窗口不影响投屏</p></div><button class="soft" id="change"><i data-icon="refresh"></i>更换窗口</button></div>
+      <div id="pinned" hidden><i data-icon="window"></i><div><h2>窗口已固定</h2><p id="pinHint">等待手机配对，连接后自动显示这个窗口</p></div><button class="soft" id="change"><i data-icon="refresh"></i>更换窗口</button></div>
       <div id="sources" class="sources" aria-label="选择投屏来源">
         <button id="window"><i data-icon="window"></i><span>应用窗口<small>EVShare 等</small></span></button>
         <button id="tab"><i data-icon="globe"></i><span>浏览器标签页<small>仅分享一个网页</small></span></button>
         <button id="local"><i data-icon="film"></i><span>本地视频<small>原片直放</small></span></button>
+        <button id="library"><i data-icon="folder"></i><span>共享文件夹<small>手机点播</small></span></button>
         <button id="web"><i data-icon="link"></i><span>网页原片<small>直链或扩展</small></span></button>
       </div>
     </div>
     <aside class="card">
-      <div class="asideHead"><h2><i data-icon="phone"></i>连接手机</h2><button id="renew" aria-label="刷新配对码" title="刷新配对码"><i data-icon="refresh"></i></button></div>
+      <div class="asideHead"><h2><i data-icon="phone"></i>连接手机</h2><button id="secure" data-ready="false"><i data-icon="shield"></i>加密设置</button><button id="renew" aria-label="刷新配对码" title="刷新配对码"><i data-icon="refresh"></i></button></div>
       <div class="modes"><button id="wifiMode" aria-pressed="true">局域网</button><button id="apMode" aria-pressed="false">电脑热点</button></div>
       <div id="apPanel" hidden>
         <div id="apSetup">
@@ -46,18 +53,17 @@
           <div class="apLinks"><button id="osSettings">系统热点设置</button><button id="osScan">检测已有热点</button></div>
         </div>
         <div id="apLive" hidden>
-          <div id="apSteps"><button id="step1" class="active">1　连 Wi-Fi</button><i data-icon="arrow"></i><button id="step2">2　看画面</button></div>
+          <div id="apSteps"><button id="step1" class="active">1　连 Wi-Fi</button><i data-icon="arrow"></i><button id="step2">2　扫投屏码</button></div>
           <div id="apState" role="status"></div>
           <div id="apQrFrame"><canvas id="apQr" aria-label="连接热点或打开画面"></canvas></div>
           <div id="credentials"></div>
-          <button id="nextStep" class="primary">已连接，显示投屏码</button>
-          <button id="endAP">关闭电脑热点</button>
+          <button id="nextStep" class="primary">下一步，显示投屏码</button>
         </div>
       </div>
       <div id="pairing">
         <div id="codeFrame"><canvas id="qr" aria-label="扫码连接映窗"></canvas></div>
         <strong>用手机相机扫码观看</strong>
-        <p>手机和电脑需连入同一局域网</p>
+        <p>首次连接请先在「加密设置」核对证书</p>
         <div class="pin"><span>配对码</span><b id="pin">······</b><button id="copy" title="复制含配对密钥的观看链接" aria-label="复制观看链接"><i data-icon="copy"></i></button></div>
       </div>
       <div id="connected" hidden>
@@ -65,7 +71,11 @@
         <strong id="device">已连接手机</strong><p id="deviceIP"></p>
         <p id="recv">等待选择来源</p>
         <button id="transport" class="soft" hidden>切换到兼容传输</button>
-        <button class="soft" id="kick">断开并重置配对码</button><button id="connectedOff" hidden>同时关闭热点</button>
+        <button class="soft" id="kick">断开并重置配对码</button>
+      </div>
+      <div id="apActions" hidden>
+        <button id="keepAP" aria-pressed="false" title="只让热点独立运行，关闭控制台仍会停止文件和画面共享"><b></b>后台保留热点</button>
+        <button id="endAP">关闭热点</button>
       </div>
       <div class="ip" id="ip"><i data-icon="wifi"></i><select aria-label="选择局域网地址" id="lan"></select></div>
     </aside>
@@ -78,11 +88,30 @@
     <div class="options">
       <label id="profileBox"><select id="profile" aria-label="窗口和标签页帧率"><option value="60">原尺寸 · 60 帧优先</option><option value="30">原尺寸 · 30 帧优先</option></select></label>
       <button id="audio" class="switch" role="switch" aria-checked="true" title="仅共享所选来源的声音"><i data-icon="volume"></i><span>共享声音</span><b></b></button>
-      <button id="stop" class="danger" hidden><i data-icon="stop"></i>停止投屏</button>
+      <button id="stop" class="danger" hidden><i data-icon="stop"></i><span id="stopLabel">停止投屏</span></button>
     </div>
   </section>
   <footer><span id="state"><b class="dot"></b><span id="online">正在连接</span></span><span>本地视频与网页原片直放不转码 · 窗口与标签页实时编码</span></footer>
 </main>
+<dialog id="trust" aria-labelledby="trustTitle"><div class="modal">
+  <h2 id="trustTitle"><i data-icon="shield"></i>加密连接</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button>
+  <p>目录、画面和原片均加密传输。首次使用此地址，先在手机上验证电脑。</p>
+  <div class="identity"><b id="identity"></b><small id="expires"></small></div>
+  <h3>1　从这台电脑获取公开证书</h3>
+  <p>请用数据线或可信渠道传到自己的手机。只传下方的 .cer 文件。</p>
+  <code id="publicName"></code>
+  <button class="primary" id="exportCert"><i data-icon="folder"></i>导出证书并打开位置</button>
+  <p id="exportStatus" role="status"></p>
+  <h3>2　核对根证书的 SHA-256 指纹</h3>
+  <code id="rootHash"></code>
+  <p>信任根证书会影响整台手机。请对照手机上的证书详情，逐段核对指纹。无法核实时请停止，不要安装他人提供的证书。</p>
+  <details><summary>iPhone 和安卓的设置步骤</summary>
+    <p>iPhone 打开文件，在「设置 → 已下载描述文件」检查并安装。再到「设置 → 通用 → 关于本机 → 证书信任设置」只启用核对过的映窗证书。</p>
+    <p>安卓在系统设置中搜索「安装证书」，选择 CA 证书并核对文件。部分设备或浏览器可能不支持。</p>
+    <p>不用映窗时可在系统设置移除该证书。电脑地址或证书变更后请重新核对。</p>
+  </details>
+  <h3>3　回到映窗扫码</h3><p>如有安全警告，请停止连接，不要跳过验证。</p>
+</div></dialog>
 <dialog id="apPrefs" aria-labelledby="prefTitle"><form id="prefForm" class="modal" autocomplete="off">
   <h2 id="prefTitle">热点名称与密码</h2>
   <button type="button" data-dismiss aria-label="关闭"><i data-icon="close"></i></button>
@@ -103,10 +132,12 @@
   <div class="saveRow"><button type="button" id="clearPrefs">恢复随机</button><button class="primary" id="savePrefs" type="submit">保存设置</button></div>
 </form></dialog>
 <dialog id="guide"><div class="modal"><h2>使用指南</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button>
-  <h3>1　连接手机</h3><p>让手机和电脑连到同一局域网，用手机扫码，在浏览器中打开。安卓推荐 Chrome，iPhone 和 iPad 推荐 Safari。也可以在浏览器输入电脑显示的地址，再输入六位配对码。</p>
-  <h3>用电脑开热点</h3><p>打开电脑 Wi-Fi，点「电脑热点」。单拨和多拨都可以直接点「投屏并共享宽带」，映窗会自动尝试共享可用的有线宽带，无法共享时会切换到「仅投屏」。不需要上网可选「仅投屏」。点「名称与密码」可固定热点信息，默认每次随机。修改前请先关闭热点。先扫码连 Wi-Fi，再扫投屏码。手机提示无互联网时请保持连接。</p>
+  <h3>1　连接手机</h3><p>手机和电脑连接同一局域网。在「加密设置」按指引验证证书，再扫码或用浏览器打开完整的 HTTPS 地址，输入六位配对码。不要忽略证书警告。</p>
+  <h3>用电脑开热点</h3><p>打开电脑 Wi-Fi，点「电脑热点」。单拨和多拨都可选「投屏并共享宽带」。拨号未完成时，映窗会等最多 15 秒并重试。看到绿色「共享宽带」后再让手机连接。橙色「仅投屏」表示热点不能上网，等电脑联网后可重开热点。不需要上网可直接选「仅投屏」。点「名称与密码」可固定热点信息，默认每次随机。先扫码连 Wi-Fi，再扫投屏码。只分享网络时不要发送投屏码。</p>
   <h3>2　固定一个窗口</h3><p>点「固定窗口」，选 EVShare 播放窗口或整个浏览器窗口。窗口内切换网页、滚动或播放都会同步，弹出的独立窗口不会传输。若只想显示一个网页，才选「浏览器标签页」。更换窗口无需重新扫码。</p>
   <h3>3　选择原片画质</h3><p>点「本地视频」直接读取原文件。点「网页原片」可用扩展或视频直链。窗口和标签页会重新编码，帧率随设备与网络变化。受保护内容可能黑屏，最小化窗口可能停帧。</p>
+  <h3>后台使用热点</h3><p>可以最小化映窗。若要独立运行热点，在热点下方开启「后台保留热点」。关闭控制台后，投屏和文件共享立即停止，热点继续运行。双击任务栏托盘图标可重新打开，右键可以关闭热点。电脑睡眠仍会断开热点。</p>
+  <h3>4　在手机上选片</h3><p>点「共享文件夹」，选择要分享的视频目录。手机配对后可以浏览子目录、搜索当前目录和控制播放。点击「停止共享」、关闭控制台或手机断开都会撤销共享，重新连接后需在电脑上重新选择文件夹。</p>
   <h3>连不上或没有声音</h3><p>请使用可信的专用网络，检查 Windows 防火墙和路由器设备隔离。请勿分享二维码或配对码。手机点声音按钮取消静音。浏览器未提供窗口声音时可改选网页标签或原片。</p>
 </div></dialog>
 <dialog id="source"><div class="modal"><h2>网页原片</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button>

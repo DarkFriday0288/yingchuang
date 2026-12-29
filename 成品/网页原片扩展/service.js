@@ -26,6 +26,10 @@ function startSource(controller,id) {
   const score=v=>(v.paused?0:1e9)+v.clientWidth*v.clientHeight
   const video=candidates.sort((a,b)=>score(b)-score(a))[0]
   const url=video?.currentSrc||video?.src||''
+  if(/^http:\/\//i.test(url) && !/^http:\/\/127\.0\.0\.1(?::\d+)?\//.test(url)){
+    tell({action:'error',message:'该原片没有 HTTPS 加密。请改用固定窗口。'})
+    return 'unavailable'
+  }
   if(!video || !/^https?:\/\//i.test(url) || url.length>7900 || video.mediaKeys ||
     !Number.isFinite(video.duration) || /\.m3u8(\?|$)|\.mpd(\?|$)/i.test(url)) {
     tell({action:'error',message:'未找到可直接播放的原片。请先播放视频，或改用固定窗口。'})

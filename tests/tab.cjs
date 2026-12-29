@@ -15,7 +15,7 @@ async function test() {
   await h.waitForFunction(()=>document.querySelector('#preview').srcObject?.getVideoTracks()[0].getSettings().displaySurface==='browser')
   await m.waitForFunction(()=>document.querySelector('video').videoWidth>0)
   await delay(1500)
-  const v=await m.locator('video').evaluate(v=>[v.videoWidth,v.videoHeight,v.currentTime])
+  const v=await m.locator('#playback').evaluate(v=>[v.videoWidth,v.videoHeight,v.currentTime])
   console.log('Real tab media',v,await h.locator('#detail').textContent(),await m.locator('#detail').textContent())
   assert.ok(v[2]>0)
   await t.close()

@@ -2,9 +2,10 @@
 from reportlab.graphics.barcode import qrencoder as q
 import json, subprocess
 
-link = 'http://192.168.255.255:5788/play#NmW93ZQmGjwyFeYh_M1Tgg'
+link = 'https://192.168.255.255:5788/play#NmW93ZQmGjwyFeYh_M1Tgg'
+encrypted_link = link + '.' + '0123456789ABCDEF' * 4
 code = "const fs=require('fs');eval(fs.readFileSync('src/web/qr.js','utf8')+';console.log(JSON.stringify(Array.from({length:8},(_,i)=>makeQR(process.argv[1],i))))')"
-for version, value in enumerate([link, '映窗'*14, 'x'*106, 'x'*122, 'x'*152, 'x'*180, 'x'*213], 4):
+for version, value in enumerate([link, '映窗'*14, 'x'*106, encrypted_link, 'x'*152, 'x'*180, 'x'*213], 4):
     samples = json.loads(subprocess.check_output(['node','-e',code,value]))
     for mask, ours in enumerate(samples):
         encoder=q.QRCode(version, q.QRErrorCorrectLevel.M)

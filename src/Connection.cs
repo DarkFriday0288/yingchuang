@@ -19,11 +19,13 @@ namespace YingChuang {
             {"png","image/png"}, {"webmanifest","application/manifest+json"}
         };
         readonly TcpClient tcp;
-        readonly NetworkStream stream;
+        Stream stream;
         readonly object sendLock = new object();
         internal readonly bool Local;
         internal readonly string IP;
         internal readonly string Address;
+        internal string Session { get; private set; }
+        const string SessionName="__Host-yc=";
         internal bool Admin;
         internal bool Paired;
         internal bool Head;
@@ -37,10 +39,29 @@ namespace YingChuang {
             var endpoint = (IPEndPoint)tcp.Client.RemoteEndPoint;
             IP = endpoint.Address.ToString();
             Address = ((IPEndPoint)client.Client.LocalEndPoint).Address.ToString();
-            Local = IPAddress.IsLoopback(endpoint.Address) && IPAddress.IsLoopback(((IPEndPoint)tcp.Client.LocalEndPoint).Address);
+            Local = IPAddress.IsLoopback(endpoint.Address) && Address=="127.0.0.1";
+        }
+        static string ReadSession(string cookies) {
+            foreach(string field in cookies.Split(';')) {
+                string pair=field.Trim();
+                if(!pair.StartsWith(SessionName,StringComparison.Ordinal))continue;
+                string value=pair.Substring(SessionName.Length);
+                if(value.Length!=22)return null;
+                foreach(char c in value)
+                    if(!(c>='a' && c<='z' || c>='A' && c<='Z' || c>='0' && c<='9' || c=='-' || c=='_'))return null;
+                return value;
+            }
+            return null;
         }
 
         internal void Run() {
+            // Only the Windows control page on 127.0.0.1 uses HTTP. No LAN
+            // application bytes are parsed before the TLS handshake succeeds.
+            if(!Local) stream=Transport.For(Address).Accept(stream);
+            try { Handle(); }
+            finally { stream.Dispose(); }
+        }
+        void Handle() {
             var header = new byte[16384];
             int len = 0;
             while (len < header.Length) {
@@ -69,11 +90,16 @@ namespace YingChuang {
             string host;
             if (!fields.TryGetValue("host", out host) || host != authority) { Error("403 Forbidden"); return; }
             string path = request[1].Split('?')[0];
+            string cookies;
+            if(!Local && fields.TryGetValue("cookie",out cookies))Session=ReadSession(cookies);
+            if(Local && !Program.PlainLoopbackFixture && (path=="/join" || path=="/play" || path=="/player.html")) {
+                Error("404 Not Found"); return;
+            }
             if (path == "/control" || path == "/join") {
                 Admin = path == "/control";
                 string origin, key, upgrade, version;
-                if ((Admin && !Local) || Head || !fields.TryGetValue("origin",out origin) ||
-                    origin != "http://" + authority || !fields.TryGetValue("upgrade",out upgrade) ||
+                if ((Admin && !Local) || (!Local && Session==null) || Head || !fields.TryGetValue("origin",out origin) ||
+                    origin != (Local?"http://":"https://") + authority || !fields.TryGetValue("upgrade",out upgrade) ||
                     !upgrade.Equals("websocket",StringComparison.OrdinalIgnoreCase) ||
                     !fields.TryGetValue("sec-websocket-version", out version) || version != "13" ||
                     !fields.TryGetValue("sec-websocket-key", out key) || key.Length != 24) {
@@ -100,8 +126,12 @@ namespace YingChuang {
             }
             using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("web." + path.Substring(1))) {
                 if (resource == null) { Error("404 Not Found"); return; }
-                Respond("200 OK", type, resource.Length,
-                    "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob: https: http:; connect-src 'self' ws://" + authority + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'\r\n" +
+                string cookie = !Local && path=="/player.html" && !Head && Session==null ?
+                    "Set-Cookie: "+SessionName+Room.RandomKey()+"; Path=/; Secure; HttpOnly; SameSite=Strict\r\n" : "";
+                string socketSource=(Local ? "ws://" : "wss://")+authority;
+                string testMedia=Local && Program.PlainLoopbackFixture?" http://127.0.0.1:*":"";
+                Respond("200 OK", type, resource.Length,cookie+
+                    "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob: https:"+testMedia+"; connect-src 'self' "+socketSource+"; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'\r\n" +
                     "Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n");
                 if (!Head) resource.CopyTo(stream);
             }

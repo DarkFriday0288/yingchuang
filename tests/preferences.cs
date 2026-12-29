@@ -19,6 +19,59 @@ namespace YingChuang {
             try {Run(args);}
             catch(Exception e){Console.Error.WriteLine(e.GetType()+" "+e.Message);Environment.ExitCode=1;}
         }
+        static void CheckStartup(Uplink ready,Uplink secondary,Uplink disabled) {
+            int seconds=0,queries=0,attempts=0,offline=0;
+            var pending=new Uplink(ready.Adapter,ready.Name,true,true,false,true,null);
+            var countdown=new List<int>();
+            Func<bool> running=()=>false;
+            Func<int,bool> wait=ms=>{
+                Check(ms>0 && ms<=1000,"bounded poll interval");
+                seconds++;
+                return false;
+            };
+            Action local=()=>offline++;
+            Func<Uplink,bool> accept=p=>{attempts++;return true;};
+            Func<List<Uplink>> connected=()=>new List<Uplink>{ready,ready};
+            Check(Uplink.Start(true,connected,accept,local,running,wait,countdown.Add)==ready &&
+                  attempts==1 && seconds==0 && offline==0 && countdown.Count==0,"no delay when connected");
+            attempts=0;
+            var late=Uplink.Start(true,()=>{
+                queries++;
+                if(seconds==0)throw new Exception("profile not yet present");
+                if(seconds==1)return new List<Uplink>{disabled};
+                if(seconds==2)return new List<Uplink>{pending};
+                return connected();
+            },accept,local,running,wait,countdown.Add);
+            Check(late==ready && attempts==1 && queries==4 && seconds==3 && offline==0,"PPP arrives three seconds late");
+            Check(countdown.Count==3 && countdown[0]==15 && countdown[2]==13,"waiting feedback");
+            seconds=attempts=0;
+            Check(Uplink.Start(true,connected,p=>++attempts==2,local,running,wait)==ready &&
+                  seconds==3 && attempts==2 && offline==0,"one delayed retry after refusal");
+            seconds=attempts=0;
+            var other=Uplink.Start(true,()=>new List<Uplink>{ready,ready,secondary},p=>{
+                attempts++;return p==secondary;
+            },local,running,wait);
+            Check(other==secondary && attempts==3 && seconds==4 && offline==0,"secondary PPP without NCSI");
+            seconds=attempts=0;
+            Check(Uplink.Start(true,()=>new List<Uplink>{seconds<5?pending:ready},p=>{
+                attempts++;return p.Verified;
+            },local,running,wait)==ready && seconds==5 && attempts==2,"same adapter becomes routable");
+            seconds=attempts=0;
+            Check(Uplink.Start(true,()=>seconds==15?connected():new List<Uplink>(),accept,local,running,wait)==ready &&
+                  seconds==15 && attempts==1 && offline==0,"last poll catches a late dial");
+            seconds=attempts=0;
+            Check(Uplink.Start(true,connected,p=>{attempts++;return false;},local,running,wait)==null &&
+                  seconds==15 && attempts==2 && offline==1,"bounded retries and single fallback");
+            seconds=queries=0;
+            Func<List<Uplink>> none=()=>{queries++;return new List<Uplink>();};
+            Uplink.Start(false,none,accept,local,running,wait);
+            Check(seconds==0 && queries==0 && offline==2,"local only bypasses wait");
+            Uplink.Start(true,none,accept,local,running,ms=>true);
+            Check(queries==1 && offline==2,"cancel during wait does not start another hotspot");
+            Uplink.Start(true,none,accept,local,running,wait);
+            Check(seconds==15 && queries==17 && offline==3,"no connection still starts local access");
+            Console.WriteLine("Delayed PPP, immediate online, deduplication, bounded retry, last poll, cancellation and fallback passed");
+        }
         static void Run(string[] args) {
             if(args.Length==1 && args[0]=="--read-lines") {
                 var live=Uplink.List();
@@ -38,6 +91,7 @@ namespace YingChuang {
             var one=new Uplink(Guid.NewGuid(),"测试 宽带",true,true,true,true,null);
             var two=new Uplink(Guid.NewGuid(),"测试 宽带",true,false,false,true,null);
             var off=new Uplink(Guid.NewGuid(),"已停用",true,false,true,false,null);
+            CheckStartup(one,two,off);
             var list=new List<Uplink>{two,off,one,one};
             var attempts=new List<Uplink>();
             int local=0;
